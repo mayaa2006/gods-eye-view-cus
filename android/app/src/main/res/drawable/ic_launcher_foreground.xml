@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A plain globe with an orbit ring. 108dp canvas, art inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#00000000" android:strokeColor="#4FE3FF" android:strokeWidth="2.5"
+        android:pathData="M54,32a22,22 0,1 1,0 44a22,22 0,1 1,0 -44z" />
+    <path android:fillColor="#00000000" android:strokeColor="#4FE3FF" android:strokeWidth="1.8"
+        android:pathData="M54,32c-7,6 -10,14 -10,22s3,16 10,22M54,32c7,6 10,14 10,22s-3,16 -10,22M54,32v44M32,54h44M35,43h38M35,65h38" />
+    <path android:fillColor="#00000000" android:strokeColor="#F0A63C" android:strokeWidth="2"
+        android:pathData="M24,66c-4,-6 8,-17 27,-25s36,-9 39,-3" />
+    <path android:fillColor="#F0A63C" android:pathData="M88.5,38.5m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+</vector>

@@ -201,6 +201,45 @@ export async function waitForChatGptOAuth({
 }
 
 /**
+ * Reload the page once a restarting server is back: wait for it to go down
+ * (or a short grace period), then for /api/setup/status to answer again.
+ * Gives up quietly after `timeoutMs`.
+ */
+export async function reloadWhenServerReturns({
+  fetchImpl = globalThis.fetch,
+  reload = () => globalThis.location?.reload(),
+  signal,
+  timeoutMs = 60_000,
+  pollMs = 500,
+  graceMs = 1_500,
+  now = () => Date.now(),
+  sleep = sleepWithSignal,
+} = {}) {
+  const deadline = now() + timeoutMs;
+  try {
+    await sleep(graceMs, signal);
+    while (!signal?.aborted && now() <= deadline) {
+      try {
+        const response = await fetchImpl('/api/setup/status', {
+          cache: 'no-store',
+          signal,
+        });
+        if (response.ok) {
+          reload();
+          return true;
+        }
+      } catch {
+        // Still restarting.
+      }
+      await sleep(pollMs, signal);
+    }
+  } catch {
+    // Aborted.
+  }
+  return false;
+}
+
+/**
  * After the FIRST Google key lands, the restart's reload should boot the
  * photoreal default — not faithfully restore the auto-selected keyless OSM
  * basemap from the URL's live share hash. Strips only `map=osm`: a stack under
@@ -436,6 +475,11 @@ export async function initKeySetup({
         });
       }
       say(t(doneMessageKey, { store: storeLabel() }));
+      // The dev server's Vite client reloads the page after the restart; the
+      // packaged apps' server (server/runtime/serve.mjs) has none, so reload
+      // here once the restarted server answers.
+      if (payload.restarting && !import.meta.env?.DEV)
+        void reloadWhenServerReturns({ signal: lifetime.signal });
     } catch (error) {
       say(
         t('Save failed: {detail}', {

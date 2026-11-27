@@ -18,6 +18,7 @@
  * `.env`, `.gev-cache/` and `.gev-logs/` live, so it must be writable.
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -26,7 +27,10 @@ import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { RUNTIME_CLIENT_KEYS } from './clientKeys.js';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../..',
+);
 export const RESTART_CODE = 75;
 
 export { RUNTIME_CLIENT_KEYS };
@@ -176,12 +180,20 @@ function staticHandler(distDir, headers) {
   const injected = new Map();
   const send = (req, res, file, stat) => {
     const ext = path.extname(file).toLowerCase();
-    res.setHeader('Content-Type', CONTENT_TYPES[ext] || 'application/octet-stream');
-    for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
+    res.setHeader(
+      'Content-Type',
+      CONTENT_TYPES[ext] || 'application/octet-stream',
+    );
+    for (const [name, value] of Object.entries(headers))
+      res.setHeader(name, value);
     const hashed = /[\\/]assets[\\/]/.test(file);
     res.setHeader(
       'Cache-Control',
-      ext === '.html' ? 'no-cache' : hashed ? 'no-cache' : 'public, max-age=3600',
+      ext === '.html'
+        ? 'no-cache'
+        : hashed
+          ? 'no-cache'
+          : 'public, max-age=3600',
     );
     if (ext === '.js') {
       const keyState = Object.keys(RUNTIME_CLIENT_KEYS)
@@ -246,6 +258,33 @@ function staticHandler(distDir, headers) {
         return next();
       }
     }
+  };
+}
+
+export const ACCESS_COOKIE = 'gev_access';
+
+/** Refuse every request that does not carry the access cookie. */
+export function accessTokenGate(token) {
+  const expected = Buffer.from(token);
+  return (req, res, next) => {
+    const cookies = String(req.headers.cookie || '');
+    const match = cookies
+      .split(';')
+      .map((part) => part.trim())
+      .find((part) => part.startsWith(`${ACCESS_COOKIE}=`));
+    const given = Buffer.from(
+      match ? match.slice(ACCESS_COOKIE.length + 1) : '',
+    );
+    if (
+      given.length === expected.length &&
+      crypto.timingSafeEqual(given, expected)
+    )
+      return next();
+    res.writeHead(403, {
+      'Content-Type': 'text/plain',
+      'Cache-Control': 'no-store',
+    });
+    res.end('Forbidden');
   };
 }
 
@@ -317,6 +356,12 @@ async function worker() {
     },
   };
 
+  // A packaged app sets GEV_ACCESS_TOKEN and hands its WebView the same value
+  // as a cookie. Other software on the device can reach 127.0.0.1 too, so
+  // without the cookie nothing is answered: not the app, not the API.
+  const accessToken = process.env.GEV_ACCESS_TOKEN || '';
+  if (accessToken) middlewares.use(accessTokenGate(accessToken));
+
   const env = { command: 'serve', mode: 'production', isPreview: false };
   const active = plugins.filter((plugin) => {
     if (typeof plugin.apply === 'function') return plugin.apply(config, env);
@@ -372,9 +417,14 @@ async function worker() {
   });
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-  if (process.argv.includes('--worker') || process.env.GEV_NO_SUPERVISOR === '1')
+  if (
+    process.argv.includes('--worker') ||
+    process.env.GEV_NO_SUPERVISOR === '1'
+  )
     worker().catch((error) => {
       console.error('[serve] failed to start:', error?.stack || error);
       process.exit(1);

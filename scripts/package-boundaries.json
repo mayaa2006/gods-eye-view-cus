@@ -420,6 +420,7 @@
     "exports": ["./build/vite", "./build/register-vue"],
     "modules": [
       "build/vite.js",
+      "build/browserHeaders.js",
       "build/allowedHosts.js",
       "build/embed-framing.js",
       "build/panel.js",

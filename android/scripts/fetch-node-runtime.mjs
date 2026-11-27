@@ -81,7 +81,10 @@ function resolveDeps(index, root) {
     if (!entry) throw new Error(`package ${name} not in index`);
     order.push(name);
     for (const dep of (entry.Depends || '').split(',')) {
-      const depName = dep.split('|')[0].replace(/\(.*?\)/g, '').trim();
+      const depName = dep
+        .split('|')[0]
+        .replace(/\(.*?\)/g, '')
+        .trim();
       if (depName) visit(depName);
     }
   };
@@ -91,12 +94,19 @@ function resolveDeps(index, root) {
 
 /** Members of an `ar` archive (the .deb container). */
 function readAr(buf) {
-  if (buf.toString('latin1', 0, 8) !== '!<arch>\n') throw new Error('not an ar archive');
+  if (buf.toString('latin1', 0, 8) !== '!<arch>\n')
+    throw new Error('not an ar archive');
   const members = {};
   let off = 8;
   while (off + 60 <= buf.length) {
-    const name = buf.toString('latin1', off, off + 16).trim().replace(/\/$/, '');
-    const size = parseInt(buf.toString('latin1', off + 48, off + 58).trim(), 10);
+    const name = buf
+      .toString('latin1', off, off + 16)
+      .trim()
+      .replace(/\/$/, '');
+    const size = parseInt(
+      buf.toString('latin1', off + 48, off + 58).trim(),
+      10,
+    );
     members[name] = buf.subarray(off + 60, off + 60 + size);
     off += 60 + size + (size % 2);
   }
@@ -147,7 +157,8 @@ export function patchDynstr(buf, renames) {
   let changed = 0;
   for (const [from, to] of Object.entries(renames)) {
     if (from === to) continue;
-    if (to.length > from.length) throw new Error(`${to} is longer than ${from}`);
+    if (to.length > from.length)
+      throw new Error(`${to} is longer than ${from}`);
     // Whole strings only: preceded by NUL (or table start) and NUL-terminated.
     const needle = Buffer.from(`${from}\0`, 'latin1');
     let at = buf.indexOf(needle, dynstr.offset);
@@ -166,14 +177,20 @@ export function patchDynstr(buf, renames) {
 async function main() {
   console.log(`[runtime] reading ${MIRROR} (${ARCH})`);
   const index = parsePackages(
-    (await fetchBuffer(`${MIRROR}/dists/stable/main/binary-${ARCH}/Packages`)).toString(),
+    (
+      await fetchBuffer(`${MIRROR}/dists/stable/main/binary-${ARCH}/Packages`)
+    ).toString(),
   );
   const pkgs = resolveDeps(index, ROOT_PACKAGE);
   const node = pkgs[0];
   if (wantVersion && node.Version !== wantVersion)
-    throw new Error(`${ROOT_PACKAGE} is ${node.Version} on the mirror, not ${wantVersion}`);
+    throw new Error(
+      `${ROOT_PACKAGE} is ${node.Version} on the mirror, not ${wantVersion}`,
+    );
   if (!/^24\./.test(node.Version))
-    console.warn(`[runtime] warning: ${ROOT_PACKAGE} is ${node.Version}; the app is tested on Node 24`);
+    console.warn(
+      `[runtime] warning: ${ROOT_PACKAGE} is ${node.Version}; the app is tested on Node 24`,
+    );
 
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gev-node-android-'));
   try {
@@ -198,7 +215,8 @@ async function main() {
     }
     // Names the binaries ask for that are symlinks (libz.so.1 → libz.so.1.4).
     const renames = {};
-    for (const soname of Object.keys(libs)) renames[soname] = androidName(soname);
+    for (const soname of Object.keys(libs))
+      renames[soname] = androidName(soname);
 
     fs.rmSync(JNI_DIR, { recursive: true, force: true });
     fs.mkdirSync(JNI_DIR, { recursive: true });
@@ -206,17 +224,24 @@ async function main() {
       const buf = fs.readFileSync(src);
       const n = patchDynstr(buf, renames);
       fs.writeFileSync(path.join(JNI_DIR, name), buf, { mode: 0o755 });
-      console.log(`[runtime]   ${name} (${(buf.length / 1048576).toFixed(1)} MB, ${n} names patched)`);
+      console.log(
+        `[runtime]   ${name} (${(buf.length / 1048576).toFixed(1)} MB, ${n} names patched)`,
+      );
     };
-    for (const [soname, file] of Object.entries(libs)) write(file, renames[soname]);
+    for (const [soname, file] of Object.entries(libs))
+      write(file, renames[soname]);
     write(path.join(usr, 'bin/node'), 'libgevnode.so');
 
     fs.mkdirSync(ASSET_DIR, { recursive: true });
-    fs.copyFileSync(path.join(usr, 'etc/tls/cert.pem'), path.join(ASSET_DIR, 'cacert.pem'));
+    fs.copyFileSync(
+      path.join(usr, 'etc/tls/cert.pem'),
+      path.join(ASSET_DIR, 'cacert.pem'),
+    );
     fs.writeFileSync(
       path.join(ASSET_DIR, 'node-version.txt'),
       `${ROOT_PACKAGE} ${node.Version} (Termux, ${ARCH})\n` +
-        pkgs.map((p) => `${p.Package} ${p.Version}`).join('\n') + '\n',
+        pkgs.map((p) => `${p.Package} ${p.Version}`).join('\n') +
+        '\n',
     );
     console.log(`[runtime] done: ${JNI_DIR}`);
   } finally {
@@ -246,7 +271,11 @@ function sonameOf(buf) {
   if (!dynamic) return null;
   const linkBase = shoff + dynamic.link * shentsize;
   dynstrOff = Number(buf.readBigUInt64LE(linkBase + 0x18));
-  for (let off = dynamic.offset; off < dynamic.offset + dynamic.size; off += 16) {
+  for (
+    let off = dynamic.offset;
+    off < dynamic.offset + dynamic.size;
+    off += 16
+  ) {
     const tag = buf.readBigInt64LE(off);
     if (tag === 0n) break;
     if (tag === 14n) {

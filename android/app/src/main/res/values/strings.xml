@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Your own app name: the upstream "God's Eye View" name is a trademark. -->
+    <string name="app_name">Globe View</string>
+    <string name="starting">Starting…</string>
+    <string name="retry">Retry</string>
+</resources>

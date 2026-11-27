@@ -1,0 +1,64 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Optional release signing: android/keystore.properties with storeFile,
+// storePassword, keyAlias and keyPassword. Without it, release builds are
+// unsigned and debug builds use the debug key.
+def keystoreProps = new Properties()
+def keystoreFile = rootProject.file('keystore.properties')
+if (keystoreFile.exists()) keystoreFile.withInputStream { keystoreProps.load(it) }
+
+android {
+    namespace 'io.github.mayaa2006.globe'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'io.github.mayaa2006.globe'
+        // Termux's Node runtime needs Android 7+; 8.0 keeps the code simple.
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+        ndk {
+            // The bundled Node runtime is arm64 only.
+            abiFilters 'arm64-v8a'
+        }
+    }
+
+    signingConfigs {
+        if (keystoreProps['storeFile']) {
+            release {
+                storeFile rootProject.file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystoreProps['storeFile']) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        jniLibs {
+            // Node is started as a process, so its files must exist on disk
+            // in the native library directory (the only executable location).
+            useLegacyPackaging true
+        }
+    }
+
+    androidResources {
+        // Already compressed; store it as-is.
+        noCompress += ['zip']
+    }
+}

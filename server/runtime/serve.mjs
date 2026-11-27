@@ -24,15 +24,12 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
+import { RUNTIME_CLIENT_KEYS } from './clientKeys.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const RESTART_CODE = 75;
 
-/** Sentinels the standalone build leaves for keys the server fills at request time. */
-export const RUNTIME_CLIENT_KEYS = Object.freeze({
-  GOOGLE_MAPS_API_KEY: '__GEV_RUNTIME_GOOGLE_MAPS_API_KEY__',
-  CESIUM_ION_TOKEN: '__GEV_RUNTIME_CESIUM_ION_TOKEN__',
-});
+export { RUNTIME_CLIENT_KEYS };
 
 // ---------------------------------------------------------------- supervisor
 

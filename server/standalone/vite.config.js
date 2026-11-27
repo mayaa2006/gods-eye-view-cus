@@ -9,6 +9,7 @@ import { conformanceReferencesPlugin } from './conformance-references.js';
 import { googleTokenUnavailablePlugin } from './google-token-unavailable.js';
 import { standaloneVoiceTools } from './voiceTools.js';
 import { unwatchedRuntimeDirsPlugin } from './unwatched-cache.js';
+import { RUNTIME_CLIENT_KEYS } from '../runtime/clientKeys.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -39,6 +40,10 @@ export function standaloneConfig(
 ) {
   applyEnvFiles(() => loadEnv(mode, root, ''));
   const tools = standaloneVoiceTools();
+  // The packaged apps (server/runtime/serve.mjs) fill the browser keys in at
+  // request time, so a key saved in Provider Settings needs no rebuild.
+  const runtimeKeys =
+    command === 'build' && process.env.GEV_RUNTIME_CLIENT_KEYS === '1';
   return createBrowserViteConfig({
     plugins: [
       ...localProviderPlugins({
@@ -52,8 +57,12 @@ export function standaloneConfig(
       apiNotFoundPlugin(),
       unwatchedRuntimeDirsPlugin(),
     ],
-    googleApiKey: process.env.GOOGLE_MAPS_API_KEY,
-    cesiumToken: process.env.CESIUM_ION_TOKEN,
+    googleApiKey: runtimeKeys
+      ? RUNTIME_CLIENT_KEYS.GOOGLE_MAPS_API_KEY
+      : process.env.GOOGLE_MAPS_API_KEY,
+    cesiumToken: runtimeKeys
+      ? RUNTIME_CLIENT_KEYS.CESIUM_ION_TOKEN
+      : process.env.CESIUM_ION_TOKEN,
     photonUrl: process.env.PHOTON_URL,
     mapillaryToken: process.env.MAPILLARY_CLIENT_TOKEN,
     host: process.env.HOST,

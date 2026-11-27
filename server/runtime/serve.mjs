@@ -417,9 +417,23 @@ async function worker() {
   });
 }
 
-const isMain =
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+/**
+ * Whether this file is the entry point. Node reports this module by its real
+ * path, while argv keeps the path it was started with: on Android the app's
+ * files directory is /data/user/0/<app>, a link to /data/data/<app>, so both
+ * sides are resolved before comparing.
+ */
+function isEntryPoint() {
+  if (!process.argv[1]) return false;
+  const self = fileURLToPath(import.meta.url);
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(self);
+  } catch {
+    return path.resolve(process.argv[1]) === self;
+  }
+}
+
+const isMain = isEntryPoint();
 if (isMain) {
   if (
     process.argv.includes('--worker') ||

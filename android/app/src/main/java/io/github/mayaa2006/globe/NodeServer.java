@@ -53,7 +53,14 @@ final class NodeServer {
 
     NodeServer(Context context) {
         this.context = context.getApplicationContext();
-        this.appDir = new File(this.context.getFilesDir(), "app");
+        // The real path: getFilesDir() is usually /data/user/0/<app>, a link.
+        File files = this.context.getFilesDir();
+        try {
+            files = files.getCanonicalFile();
+        } catch (IOException ignored) {
+            // keep the path as given
+        }
+        this.appDir = new File(files, "app");
     }
 
     boolean isRunning() {
@@ -214,8 +221,10 @@ final class NodeServer {
                 listener.onProgress("Applying new settings…", 100);
                 continue;
             }
-            listener.onFailed(ready ? "The local server stopped (exit " + code + ")."
-                    : "The local server could not start (exit " + code + ").", logText());
+            String why = ready ? "The local server stopped (exit " + code + ")."
+                    : "The local server could not start (exit " + code + ").";
+            if (!ready && logText().isEmpty()) why += " Node ran but printed nothing.";
+            listener.onFailed(why, logText());
             return;
         }
     }

@@ -274,7 +274,7 @@ async function worker() {
     { googleTokenUnavailablePlugin },
     { standaloneVoiceTools },
   ] = await Promise.all([
-    import('../../build/vite.js'),
+    import('../../build/browserHeaders.js'),
     import('../../build/allowedHosts.js'),
     import('../../build/embed-framing.js'),
     import('../providers/local.js'),

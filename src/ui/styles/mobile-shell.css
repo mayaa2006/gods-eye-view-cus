@@ -210,8 +210,31 @@ body.mobile-shell[data-mobile-sheet='more'] #left-panel-stack > #pp-toggles {
   transform: none;
 }
 
-/* The sheet scrolls: News keeps its height instead of shrinking under the
-   panel below it, as the rail makes it do on a desktop. */
+/* The sheet scrolls, so every panel in it keeps its natural height. The
+   desktop rail sizes an expanded panel to --left-panel-allocated-height and
+   lets it shrink (scenes.css); in a sheet nothing allocates that height, so
+   the Layers panel shrank to the space left while its list kept its full
+   height and drew over Utilities and Authoring, and an expanded Utilities
+   was squeezed to its header. Two ids outrank the rail's rules. */
+body.mobile-shell[data-mobile-sheet='layers']
+  #left-panel-stack
+  > :is(#data-panel, #utilities-panel, #scene-panel):not(.collapsed) {
+  flex: 0 0 auto;
+  height: auto;
+  max-height: none;
+}
+
+body.mobile-shell[data-mobile-sheet='layers']
+  #left-panel-stack
+  > :is(#data-panel, #utilities-panel, #scene-panel):not(.collapsed)
+  :is(.data-panel-inner, .utilities-panel-inner, .scene-panel-inner) {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+
+/* News keeps its height instead of shrinking under the panel below it, as
+   the rail makes it do on a desktop. */
 body.mobile-shell #right-context-rail > #news-panel:not(.collapsed) {
   flex-shrink: 0;
 }
